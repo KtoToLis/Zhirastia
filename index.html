@@ -1,0 +1,856 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Паспорт Жирастии</title>
+<meta name="claude:search" content="Интерактивный стол пограничного контроля вымышленной страны Жирастия. Паспорт-книжка с физикой: его можно таскать, бросать, переворачивать, а обложка раскрывается на шарнире и показывает две страницы. В паспорт вписываются имя, фото, дата рождения, пол, вес и охват живота; вес меньше 80 кг блокирует доступ. Тёмный стол с сукном и рулеткой по краю.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap">
+<style>
+/* Layout: toolbar on top, a full-height desk below. A brass checkpoint plate sits at the desk's top edge.
+   The passport is a hinged booklet: right page + cover leaf that swings open on the spine. A rigid-body
+   simulation moves it; the measuring tape runs along the bottom rim. */
+:root {
+  --bar: #151b1b;
+  --bar-fg: #ece6d6;
+  --bar-dim: #9aa6a2;
+  --btn: #243030;
+  --btn-hi: #2f4040;
+  --mat: #2a3837;
+  --mat-deep: #1d2827;
+  --wood: #4a3324;
+  --wood-hi: #6a4a34;
+  --brass-hi: #e6c97c;
+  --brass-lo: #a9843a;
+  --brass-ink: #2a1f0b;
+  --cover: #5a1a2a;
+  --cover-deep: #3d0f1b;
+  --gold-hi: #f3dc92;
+  --gold-mid: #c9a24c;
+  --gold-lo: #8d6a26;
+  --paper: #eee6d0;
+  --ink: #1b2742;
+  --ink-dim: #55607a;
+  --ok: #2e9a62;
+  --bad: #d0443a;
+  --wait: #dba726;
+  --tape: #e8c23c;
+  --focus: #ffd666;
+  --f-display: "Cormorant SC", "Times New Roman", serif;
+  --f-ui: "Manrope", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bar);
+  color: var(--bar-fg);
+  font: 500 14px/1.4 var(--f-ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+  gap: 10px;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* toolbar */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand b { font: 700 22px/1 var(--f-display); letter-spacing: .12em; color: var(--gold-hi); }
+.brand span { color: var(--bar-dim); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.tools button {
+  font: 600 13px/1 var(--f-ui);
+  color: var(--bar-fg);
+  background: var(--btn);
+  border: 1px solid #3a4c4b;
+  border-radius: 6px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.tools button:hover { background: var(--btn-hi); }
+.tools kbd { font: 500 11px var(--f-mono); color: var(--bar-dim); margin-left: 6px; }
+button:focus-visible, input:focus-visible, select:focus-visible, label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* desk */
+#table {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse at 50% 40%, var(--mat) 0%, var(--mat-deep) 100%);
+  box-shadow:
+    inset 0 0 0 10px var(--wood),
+    inset 0 0 0 11px var(--wood-hi),
+    inset 0 0 0 12px rgba(0,0,0,.5),
+    inset 0 0 60px rgba(0,0,0,.55);
+}
+.tape {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 12px;
+  height: 20px;
+  background:
+    repeating-linear-gradient(90deg, rgba(20,20,20,.85) 0 1px, transparent 1px 10px) bottom/100% 9px no-repeat,
+    repeating-linear-gradient(90deg, rgba(20,20,20,.9) 0 1.5px, transparent 1.5px 50px) bottom/100% 15px no-repeat,
+    var(--tape);
+  opacity: .92;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.hint {
+  position: absolute;
+  left: 0; right: 0; bottom: 38px;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(236,230,214,.62);
+  pointer-events: none;
+  padding-inline: 24px;
+}
+
+/* checkpoint plate */
+.gate {
+  position: absolute;
+  left: 22px; top: 22px;
+  width: min(440px, calc(100% - 44px));
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--brass-ink);
+  background: linear-gradient(160deg, var(--brass-hi), var(--brass-lo));
+  box-shadow: 0 2px 0 rgba(255,255,255,.35) inset, 0 6px 14px rgba(0,0,0,.45);
+  pointer-events: none;
+}
+.lamp {
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--wait);
+  box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 14px 2px var(--wait);
+  transition: background .25s, box-shadow .25s;
+}
+.gate[data-state="ok"] .lamp { background: var(--ok); box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 14px 2px var(--ok); }
+.gate[data-state="no"] .lamp { background: var(--bad); box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 14px 2px var(--bad); }
+.gate-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gate-text strong { font: 600 13px/1.1 var(--f-mono); letter-spacing: .06em; }
+.gate-text span { font-size: 12px; line-height: 1.3; }
+.barrier { flex: none; width: 64px; height: 40px; }
+.arm { transform-box: view-box; transform-origin: 62px 24px; transition: transform .7s cubic-bezier(.3,1.35,.5,1); }
+.gate[data-state="ok"] .arm { transform: rotate(74deg); }
+.gate[data-state="no"] .arm { animation: knock .5s; }
+@keyframes knock { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 60% { transform: rotate(3deg); } }
+
+/* passport body: #pp is the right-hand page; the cover leaf hinges on its left edge */
+#shadow {
+  position: absolute; left: 0; top: 0; width: 340px; height: 480px;
+  border-radius: 12px;
+  background: #000;
+  filter: blur(8px);
+  opacity: .5;
+  pointer-events: none;
+  will-change: transform, filter, opacity;
+}
+#pp {
+  position: absolute; left: 0; top: 0; width: 340px; height: 480px;
+  transform-origin: 50% 50%;
+  cursor: grab;
+  will-change: transform;
+  --shade: 0;
+  --lshade: 0;
+  --sheen: 50;
+}
+#pp.grabbing { cursor: grabbing; }
+#flipper { position: absolute; inset: 0; transform-style: preserve-3d; }
+.leaf { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; }
+.face {
+  position: absolute; inset: 0;
+  border-radius: 8px 14px 14px 8px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+.face::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.14) 50%, transparent 62%) calc(var(--sheen) * 1%) 0 / 300% 100% no-repeat;
+}
+.face::before {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: #000; opacity: var(--shade);
+}
+.leaf .face::before { opacity: var(--lshade); }
+
+/* cover (outside of the leaf) and back cover */
+.cover, .back {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .34 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(circle at 30% 18%, #7b2237 0%, var(--cover) 45%, var(--cover-deep) 100%);
+}
+.cover {
+  box-shadow: inset 7px 0 10px -4px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.06);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 40px 28px 28px 34px;
+  gap: 4px;
+  text-align: center;
+}
+.foil {
+  background: linear-gradient(120deg, var(--gold-hi), var(--gold-mid) 45%, var(--gold-lo) 70%, var(--gold-hi));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.35));
+}
+.cover .country { font: 700 40px/1 var(--f-display); letter-spacing: .1em; margin: 0; padding-left: .1em; }
+.cover .country-en { font: 500 11px/1 var(--f-mono); letter-spacing: .42em; margin: 6px 0 0; padding-left: .42em; }
+.cover .emblem { width: 168px; height: 168px; margin: 22px 0 18px; filter: drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
+.cover .doc { font: 700 30px/1 var(--f-display); letter-spacing: .26em; margin: 0; padding-left: .26em; }
+.cover .doc-en { font: 500 11px/1 var(--f-mono); letter-spacing: .5em; margin: 8px 0 0; padding-left: .5em; }
+.cover .chip { margin-top: auto; width: 36px; height: 30px; }
+
+.back {
+  transform: rotateY(180deg);
+  border-radius: 14px 8px 8px 14px;
+  box-shadow: inset -7px 0 10px -4px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.06);
+  padding: 16px 20px 16px 16px;
+}
+.back .frame {
+  height: 100%;
+  border: 1.5px solid rgba(201,162,76,.55);
+  border-radius: 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+}
+.back .frame svg { width: 96px; height: 96px; opacity: .9; }
+.back .frame p { margin: 0; font: 500 10px/1.6 var(--f-mono); letter-spacing: .28em; text-align: center; padding-left: .28em; }
+.back .bars {
+  width: 150px; height: 30px;
+  background: repeating-linear-gradient(90deg, var(--gold-mid) 0 2px, transparent 2px 4px, var(--gold-mid) 4px 5px, transparent 5px 9px, var(--gold-mid) 9px 12px, transparent 12px 14px);
+  opacity: .75;
+}
+
+/* paper pages */
+.paper {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .13 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    repeating-radial-gradient(circle at 22% 28%, rgba(122,34,55,.06) 0 1.5px, transparent 1.5px 6px),
+    repeating-linear-gradient(45deg, rgba(61,92,120,.05) 0 2px, transparent 2px 7px),
+    var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.data {
+  padding: 18px 20px 14px 24px;
+  background-image:
+    linear-gradient(90deg, rgba(0,0,0,.26), rgba(0,0,0,.06) 14px, transparent 34px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .13 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    repeating-radial-gradient(circle at 22% 28%, rgba(122,34,55,.06) 0 1.5px, transparent 1.5px 6px),
+    repeating-linear-gradient(45deg, rgba(61,92,120,.05) 0 2px, transparent 2px 7px);
+}
+.inside {
+  transform: rotateY(180deg);
+  border-radius: 14px 8px 8px 14px;
+  padding: 18px 24px 14px 20px;
+  background-image:
+    linear-gradient(270deg, rgba(0,0,0,.26), rgba(0,0,0,.06) 14px, transparent 34px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .13 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    repeating-radial-gradient(circle at 78% 30%, rgba(122,34,55,.06) 0 1.5px, transparent 1.5px 6px),
+    repeating-linear-gradient(-45deg, rgba(61,92,120,.05) 0 2px, transparent 2px 7px);
+}
+.page-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1.5px solid var(--ink); padding-bottom: 6px; }
+.page-head b { font: 700 19px/1 var(--f-display); letter-spacing: .14em; }
+.page-head span { font: 500 10px/1 var(--f-mono); letter-spacing: .06em; color: var(--ink-dim); white-space: nowrap; }
+.page-grid { display: grid; grid-template-columns: 112px 1fr; gap: 12px; }
+.photo {
+  position: relative; display: block; width: 112px; height: 144px;
+  border: 1.5px solid var(--ink); border-radius: 3px;
+  background: repeating-linear-gradient(135deg, rgba(27,39,66,.07) 0 3px, transparent 3px 8px);
+  overflow: hidden; cursor: pointer;
+}
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.9) contrast(1.08); display: none; }
+.photo.has img { display: block; }
+.photo svg { position: absolute; inset: 0; width: 100%; height: 100%; color: rgba(27,39,66,.35); }
+.photo.has svg, .photo.has .ph { display: none; }
+.photo .ph { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 9.5px/1.2 var(--f-mono); letter-spacing: .1em; color: var(--ink-dim); }
+.photo.drop { outline: 2px dashed var(--cover); outline-offset: -4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fields { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.f { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.f > label, .f > .k { font: 600 8.5px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.f .v { font: 500 12px/1.3 var(--f-mono); color: var(--ink); padding-top: 2px; white-space: nowrap; }
+.f input, .f select {
+  width: 100%; min-width: 0;
+  font: 500 13.5px/1.2 var(--f-mono);
+  color: var(--ink);
+  background: rgba(255,255,255,.28);
+  border: 0; border-bottom: 1.5px dotted var(--ink);
+  border-radius: 2px 2px 0 0;
+  padding: 4px 4px 3px;
+  -webkit-user-select: text; user-select: text;
+}
+#name { text-transform: uppercase; }
+.f input::placeholder { color: rgba(27,39,66,.32); }
+.f select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.f input:focus-visible, .f select:focus-visible { outline: 2px solid var(--cover); outline-offset: 0; background: rgba(255,255,255,.55); }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.unit { display: flex; align-items: flex-end; gap: 6px; }
+.unit span { font: 600 12px/1 var(--f-mono); color: var(--ink-dim); padding-bottom: 5px; }
+.meta { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; }
+.rule { margin: 0; font-size: 11px; line-height: 1.35; color: var(--ink-dim); border-top: 1px solid rgba(27,39,66,.25); padding-top: 7px; }
+.rule b { color: var(--cover); font-weight: 700; }
+.sign { height: 30px; border-bottom: 1.5px dotted var(--ink); position: relative; }
+.sign span { position: absolute; left: 0; bottom: -13px; font: 600 8px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.stamp {
+  position: absolute; left: 50%; top: 73%;
+  transform: translate(-50%, -50%) rotate(-13deg);
+  border: 4px double currentColor; border-radius: 8px;
+  padding: 8px 14px 7px;
+  text-align: center;
+  font: 700 25px/1.05 var(--f-display);
+  letter-spacing: .1em;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.stamp small { display: block; margin-top: 5px; font: 600 10px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: none; }
+.stamp[data-state="no"] { color: #b3261e; opacity: .88; }
+.stamp[data-state="ok"] { color: #1f7a4c; opacity: .88; }
+.stamp.hit { animation: thump .38s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes thump { from { transform: translate(-50%, -50%) rotate(-13deg) scale(1.8); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-13deg) scale(1); } }
+.mrz {
+  margin-top: auto;
+  font: 500 10.4px/1.45 var(--f-mono);
+  white-space: nowrap; overflow: hidden;
+  color: rgba(27,39,66,.86);
+  background: rgba(255,255,255,.35);
+  border-radius: 2px;
+  padding: 4px 3px;
+}
+
+/* left page */
+.notice { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink); }
+.notice b { color: var(--cover); }
+.visa { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 10px; min-height: 0; }
+.visa div { position: relative; border: 1.5px dashed rgba(27,39,66,.38); border-radius: 4px; }
+.visa div span { position: absolute; left: 7px; top: 6px; font: 600 8px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.foot { font: 500 9.5px/1 var(--f-mono); letter-spacing: .08em; color: var(--ink-dim); text-align: center; }
+
+@media (max-width: 480px) {
+  .brand span { display: none; }
+  .tools kbd { display: none; }
+  .tools button { padding: 9px 10px; }
+  .gate { left: 18px; top: 18px; width: calc(100% - 36px); }
+  .barrier { width: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arm { transition: none; }
+  .stamp.hit, .gate[data-state="no"] .arm { animation: none; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc92"/><stop offset=".5" stop-color="#c9a24c"/><stop offset="1" stop-color="#8d6a26"/></linearGradient>
+    <symbol id="emblem" viewBox="0 0 200 200">
+      <g fill="none" stroke="url(#gold)"><circle cx="100" cy="100" r="95" stroke-width="3"/><circle cx="100" cy="100" r="87" stroke-width="1.2"/></g>
+      <g fill="url(#gold)" transform="rotate(38 100 100)">
+        <rect x="96" y="66" width="8" height="104" rx="4"/>
+        <rect x="85" y="26" width="5" height="46" rx="2.5"/><rect x="97.5" y="26" width="5" height="46" rx="2.5"/><rect x="110" y="26" width="5" height="46" rx="2.5"/>
+        <rect x="85" y="60" width="30" height="11" rx="5.5"/>
+      </g>
+      <g fill="url(#gold)" transform="rotate(-38 100 100)">
+        <rect x="96" y="100" width="8" height="70" rx="4"/>
+        <path d="M96 104 V34 C96 26 105 24 109 34 C113 56 111 84 104 104 Z"/>
+      </g>
+      <circle cx="100" cy="100" r="46" fill="#4a1220" stroke="url(#gold)" stroke-width="3"/>
+      <circle cx="100" cy="100" r="35" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+      <path d="M100 65 V135 M65 100 H135 M75.3 75.3 L124.7 124.7 M124.7 75.3 L75.3 124.7" stroke="url(#gold)" stroke-width="1.5" fill="none"/>
+      <circle cx="100" cy="100" r="7" fill="url(#gold)"/>
+    </symbol>
+    <symbol id="chip" viewBox="0 0 36 30">
+      <rect x="1" y="1" width="34" height="28" rx="6" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+      <path d="M8 18 A10 10 0 0 1 28 18" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+      <path d="M18 18 L23 11" stroke="url(#gold)" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="18" cy="18" r="1.8" fill="url(#gold)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="bar">
+  <div class="brand"><b>ЖИРАСТИЯ</b><span>пограничный стол</span></div>
+  <div class="tools">
+    <button type="button" id="btnOpen" title="Открыть или закрыть паспорт">Открыть<kbd>O</kbd></button>
+    <button type="button" id="btnFlip" title="Перевернуть паспорт">Перевернуть<kbd>F</kbd></button>
+    <button type="button" id="btnAlign" title="Положить паспорт ровно по центру">Выровнять</button>
+    <button type="button" id="btnReset" title="Очистить паспорт и начать заново">Сбросить</button>
+  </div>
+</header>
+
+<main id="table">
+  <aside class="gate" id="gate" data-state="wait" role="status" aria-live="polite">
+    <div class="lamp" aria-hidden="true"></div>
+    <div class="gate-text"><strong id="gateTitle">ОЖИДАНИЕ ДАННЫХ</strong><span id="gateMsg">Впишите вес в паспорт. На въезд нужно от 80 кг.</span></div>
+    <svg class="barrier" viewBox="0 0 80 50" aria-hidden="true">
+      <defs>
+        <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="12" height="12" fill="#f4efe2"/><rect width="6" height="12" fill="#c3372d"/>
+        </pattern>
+      </defs>
+      <rect x="55" y="18" width="14" height="28" rx="2" fill="#2c2418"/>
+      <g class="arm"><rect x="0" y="20.5" width="63" height="7" rx="2" fill="url(#stripes)" stroke="#2c2418" stroke-width="1.2"/></g>
+      <circle cx="62" cy="24" r="4" fill="#2c2418"/>
+    </svg>
+  </aside>
+
+  <div id="shadow"></div>
+
+  <div id="pp" role="group" aria-label="Паспорт Жирастии">
+    <div id="flipper">
+      <!-- задняя обложка (видна, если паспорт перевёрнут) -->
+      <section class="face back" id="faceBack">
+        <div class="frame">
+          <svg aria-hidden="true"><use href="#emblem"/></svg>
+          <p class="foil">СЛУЖБА ГРАНИЧНОГО<br>КОНТРОЛЯ ЖИРАСТИИ</p>
+          <div class="bars"></div>
+        </div>
+      </section>
+
+      <!-- правая страница: данные владельца -->
+      <section class="face paper data" id="faceData" inert>
+        <div class="page-head"><b>ЖИРАСТИЯ</b><span>ПАСПОРТ · <span id="docNo">ЖР 0000000</span></span></div>
+        <div class="page-grid">
+          <label class="photo" id="photoBox" for="photo" title="Выбрать фото">
+            <svg viewBox="0 0 112 144" aria-hidden="true"><circle cx="56" cy="54" r="22" fill="currentColor"/><path d="M12 144 C12 104 34 92 56 92 C78 92 100 104 100 144 Z" fill="currentColor"/></svg>
+            <img id="photoImg" alt="Фото владельца">
+            <span class="ph">ФОТО<br>нажмите, чтобы добавить</span>
+          </label>
+          <input class="sr" type="file" id="photo" accept="image/*">
+          <div class="fields">
+            <div class="f"><label for="name">Фамилия и имя</label><input id="name" type="text" autocomplete="off" spellcheck="false" placeholder="ИВАНОВ ИВАН" maxlength="40"></div>
+            <div class="f"><label for="dob">Дата рождения</label><input id="dob" type="date" min="1900-01-01"></div>
+            <div class="f"><label for="sex">Пол</label>
+              <select id="sex"><option value="">не указан</option><option value="М">М · мужской</option><option value="Ж">Ж · женский</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="f"><label for="weight">Вес</label><div class="unit"><input id="weight" type="number" inputmode="decimal" min="20" max="500" step="0.1" placeholder="0"><span>кг</span></div></div>
+          <div class="f"><label for="girth">Охват живота</label><div class="unit"><input id="girth" type="number" inputmode="decimal" min="30" max="400" step="0.5" placeholder="0"><span>см</span></div></div>
+        </div>
+        <div class="meta">
+          <div class="f"><span class="k">Гражданство</span><span class="v">ЖИРАСТИЯ</span></div>
+          <div class="f"><span class="k">Выдан</span><span class="v" id="issued">—</span></div>
+          <div class="f"><span class="k">Действует до</span><span class="v" id="expires">—</span></div>
+        </div>
+        <p class="rule">Условие въезда: вес <b>от 80 кг</b>.</p>
+        <div class="sign"><span>Подпись владельца</span></div>
+        <div class="stamp" id="stamp" data-state="none" aria-hidden="true"></div>
+        <div class="mrz" id="mrz" aria-hidden="true"></div>
+      </section>
+
+      <!-- обложка на шарнире: снаружи обложка, изнутри левая страница -->
+      <div class="leaf" id="leaf">
+        <section class="face cover" id="faceCover">
+          <p class="country foil">ЖИРАСТИЯ</p>
+          <p class="country-en foil">ZHIRASTIYA</p>
+          <svg class="emblem" aria-hidden="true"><use href="#emblem"/></svg>
+          <p class="doc foil">ПАСПОРТ</p>
+          <p class="doc-en foil">PASSPORT</p>
+          <svg class="chip" aria-hidden="true"><use href="#chip"/></svg>
+        </section>
+        <section class="face paper inside" id="faceInside">
+          <div class="page-head"><b>ОТМЕТКИ</b><span>ГРАНИЦА ЖИРАСТИИ</span></div>
+          <p class="notice">Въезд разрешён лицам с весом <b>от 80 кг</b>. Охват живота записывается при каждом пересечении границы.</p>
+          <div class="visa">
+            <div><span>Взвешивание</span></div>
+            <div><span>Замер живота</span></div>
+            <div><span>Въезд</span></div>
+            <div><span>Выезд</span></div>
+            <div><span>Таможня</span></div>
+            <div><span>Питание</span></div>
+          </div>
+          <div class="foot">СТРАНИЦА 2 · ЖИРАСТИЯ</div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">Тяните за край. Нажмите на обложку, чтобы открыть, на левую страницу, чтобы закрыть.</p>
+  <div class="tape" aria-hidden="true"></div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const table = $('table'), pp = $('pp'), flipper = $('flipper'), shadow = $('shadow'), leaf = $('leaf');
+  const W = 340, H = 480, RIM = 12, MIN_WEIGHT = 80;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Твёрдое тело. x,y,a: центр прямоугольника книжки и его угол; f: переворот; th: угол раскрытия обложки.
+  const P = { x: 0, y: 0, a: -0.1, vx: 0, vy: 0, w: 0, f: 0, fw: 0, th: 0, thw: 0 };
+  let tt = 0;                       // цель раскрытия: 0 закрыта, PI открыта
+  let sC = 1, sO = 1, wide = true;  // масштабы закрытой и раскрытой книжки
+  let s = 1, Lp = 0, Lv = 0;        // текущий масштаб; ширина раскрытой части: для физики и для картинки
+  let Tw = 0, Th = 0, lift = 0;
+  let drag = null, settle = false, running = false, last = 0, pendingFlip = 0;
+
+  const K = 420, C = 29;            // пружина захвата
+  const FRICTION = 1.7, SPIN_FRICTION = 2.3, REST = 0.36;
+  const KF = 40, CF = 4;            // переворот: потенциал с минимумами на 0 и 180°
+  const KT = 46, CT = 8.6;          // шарнир обложки
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+  function geom() {
+    const open = (1 - Math.cos(P.th)) / 2;
+    s = wide ? sC + (sO - sC) * open : sC;
+    Lv = Math.max(0, -W * Math.cos(P.th));
+    Lp = wide ? Lv : 0;
+  }
+  const inertia = () => (((W + Lp) * s) ** 2 + (H * s) ** 2) / 12 * 0.7;
+
+  function settleTarget() {
+    const hh = H * s / 2;
+    return { x: Tw / 2, y: clamp(Th / 2 + 24, RIM + hh, Th - RIM - hh) };
+  }
+
+  function collide() {
+    const hw = (W + Lp) * s / 2, hh = H * s / 2, I = inertia();
+    const minX = RIM, maxX = Tw - RIM, minY = RIM, maxY = Th - RIM;
+    for (let pass = 0; pass < 2; pass++) {
+      const ca = Math.cos(P.a), sa = Math.sin(P.a);
+      for (const [lx, ly] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) {
+        const rx = lx * ca - ly * sa, ry = lx * sa + ly * ca;
+        const cx = P.x + rx, cy = P.y + ry;
+        const walls = [];
+        if (cx < minX) walls.push([1, 0, minX - cx]);
+        if (cx > maxX) walls.push([-1, 0, cx - maxX]);
+        if (cy < minY) walls.push([0, 1, minY - cy]);
+        if (cy > maxY) walls.push([0, -1, cy - maxY]);
+        for (const [nx, ny, pen] of walls) {
+          P.x += nx * pen; P.y += ny * pen;
+          const vcx = P.vx - P.w * ry, vcy = P.vy + P.w * rx;
+          const vn = vcx * nx + vcy * ny;
+          if (vn < 0) {
+            const rxn = rx * ny - ry * nx;
+            const e = -vn < 40 ? 0 : REST;
+            const j = -(1 + e) * vn / (1 + rxn * rxn / I);
+            P.vx += j * nx; P.vy += j * ny; P.w += rxn * j / I;
+          }
+        }
+      }
+    }
+  }
+
+  function step(dt) {
+    // шарнир обложки: пружина с лёгким отскоком от стола и от закрытого положения
+    P.thw += (-KT * (P.th - tt) - CT * P.thw) * dt;
+    P.th += P.thw * dt;
+    if (P.th > Math.PI) { P.th = Math.PI; if (P.thw > 0) P.thw *= -0.3; }
+    if (P.th < 0) { P.th = 0; if (P.thw < 0) P.thw *= -0.3; }
+    if (Math.abs(P.thw) < 0.02 && Math.abs(P.th - tt) < 0.004) { P.th = tt; P.thw = 0; }
+
+    // правая страница остаётся на месте, пока обложка раскрывается: центр массы смещается к корешку
+    const oldLp = Lp;
+    geom();
+    if (Lp !== oldLp) {
+      const d = (Lp - oldLp) / 2;
+      P.x -= Math.cos(P.a) * d * s; P.y -= Math.sin(P.a) * d * s;
+      if (drag) drag.lx += d;
+    }
+
+    const I = inertia();
+    let ax = 0, ay = 0, al = 0;
+    if (drag) {
+      const ca = Math.cos(P.a), sa = Math.sin(P.a);
+      const lx = drag.lx * s, ly = drag.ly * s;
+      const rx = lx * ca - ly * sa, ry = lx * sa + ly * ca;
+      const gvx = P.vx - P.w * ry, gvy = P.vy + P.w * rx;
+      let fx = K * (drag.px - (P.x + rx)) - C * gvx;
+      let fy = K * (drag.py - (P.y + ry)) - C * gvy;
+      const fm = Math.hypot(fx, fy), FM = 70000;
+      if (fm > FM) { fx *= FM / fm; fy *= FM / fm; }
+      ax = fx; ay = fy; al = (rx * fy - ry * fx) / I;
+    } else if (settle) {
+      const t = settleTarget();
+      ax = 70 * (t.x - P.x) - 16 * P.vx;
+      ay = 70 * (t.y - P.y) - 16 * P.vy;
+      al = -46 * wrap(P.a) - 11 * P.w;
+    }
+    P.vx += ax * dt; P.vy += ay * dt; P.w += al * dt;
+    const fr = Math.exp(-FRICTION * dt), sfr = Math.exp(-SPIN_FRICTION * dt);
+    P.vx *= fr; P.vy *= fr; P.w *= sfr;
+    if (!drag && !settle && Math.hypot(P.vx, P.vy) < 6 && Math.abs(P.w) < 0.03) { P.vx = P.vy = P.w = 0; }
+    P.x += P.vx * dt; P.y += P.vy * dt; P.a += P.w * dt;
+    collide();
+
+    P.fw += (-KF * Math.sin(2 * P.f) - CF * P.fw) * dt;
+    P.f += P.fw * dt;
+    if (Math.abs(P.fw) < 0.03 && Math.abs(Math.sin(2 * P.f)) < 0.02) {
+      P.f = Math.round(P.f / Math.PI) * Math.PI; P.fw = 0;
+    }
+    lift += ((drag ? 1 : 0) - lift) * (1 - Math.exp(-dt * 14));
+  }
+
+  const vis = { data: null, label: null };
+  function render() {
+    const z = Math.abs(Math.sin(P.f));
+    const zl = Math.abs(Math.sin(P.f - P.th));
+    const sc = s * (1 + 0.045 * lift + 0.1 * z);
+    const ca = Math.cos(P.a), sa = Math.sin(P.a);
+    // опорная точка R: центр правой страницы
+    const Rx = P.x + ca * (Lp / 2) * s, Ry = P.y + sa * (Lp / 2) * s;
+    pp.style.transform = `translate3d(${Rx - W / 2}px,${Ry - H / 2}px,0) rotate(${P.a}rad) scale(${sc})`;
+    flipper.style.transformOrigin = `${W / 2 - Lp / 2}px ${H / 2}px`;
+    flipper.style.transform = `perspective(1700px) rotateY(${P.f}rad)`;
+    leaf.style.transform = `translateZ(1.5px) rotateY(${-P.th}rad)`;
+
+    // страница с полями доступна для ввода, только когда книжка раскрыта и лежит данными вверх
+    const dataOk = Math.cos(P.f) > 0 && P.th > 1.2;
+    if (vis.data !== dataOk) { vis.data = dataOk; $('faceData').inert = !dataOk; }
+    const label = tt ? 'Закрыть' : 'Открыть';
+    if (vis.label !== label) { vis.label = label; $('btnOpen').firstChild.nodeValue = label; }
+
+    pp.style.setProperty('--shade', (0.45 * z).toFixed(3));
+    pp.style.setProperty('--lshade', (0.42 * zl).toFixed(3));
+    pp.style.setProperty('--sheen', (50 + P.a * 57.3 * 1.1 + Math.sin(P.f) * 30).toFixed(1));
+
+    // тень: прямоугольник по всему развороту, приподнимается при захвате, перевороте и взмахе обложки
+    const h = lift + z * 1.3 + Math.sin(P.th) * 0.35;
+    const ox = 4 + h * 15, oy = 7 + h * 26;
+    const Sx = Rx - ca * (Lv / 2) * sc, Sy = Ry - sa * (Lv / 2) * sc;
+    const sw = W + Lv;
+    const sx = sc * Math.max(0.03, Math.abs(Math.cos(P.f)));
+    shadow.style.width = sw + 'px';
+    shadow.style.transform = `translate3d(${Sx - sw / 2 + ox}px,${Sy - H / 2 + oy}px,0) rotate(${P.a}rad) scale(${sx},${sc})`;
+    shadow.style.filter = `blur(${(5 + h * 9).toFixed(1)}px)`;
+    shadow.style.opacity = (0.55 - Math.min(h, 1.4) * 0.17).toFixed(2);
+  }
+
+  const asleep = () => !drag && !settle && P.vx === 0 && P.vy === 0 && P.w === 0 && P.fw === 0 && P.thw === 0 && P.th === tt && Math.abs(lift) < 0.002;
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+    last = now;
+    const n = Math.ceil(dt / (1 / 240));
+    for (let i = 0; i < n; i++) step(dt / n);
+    render();
+    if (asleep()) { running = false; P.a = wrap(P.a); return; }
+    requestAnimationFrame(frame);
+  }
+  function kick() {
+    if (running) return;
+    running = true; last = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  // ——— размеры стола ———
+  function layout() {
+    const r = table.getBoundingClientRect();
+    const first = Tw === 0;
+    Tw = r.width; Th = r.height;
+    const aw = Tw - 2 * RIM - 24, ah = Th - 2 * RIM - 96;
+    sC = clamp(Math.min(aw / W, ah / H), 0.6, 1.1);
+    const so = Math.min(aw / (2 * W), ah / H, 1.1);
+    wide = so >= 0.72;          // на узком экране левая страница свисает за край стола
+    sO = wide ? so : sC;
+    geom();
+    if (first) { const t = settleTarget(); P.x = t.x; P.y = t.y; }
+    collide(); render(); kick();
+  }
+  new ResizeObserver(layout).observe(table);
+
+  // ——— мышь и касания ———
+  const toTable = (e) => { const r = table.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  pp.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('input,select,textarea,button,label,a')) return;
+    const p = toTable(e);
+    const dx = p.x - P.x, dy = p.y - P.y, ca = Math.cos(P.a), sa = Math.sin(P.a);
+    drag = { id: e.pointerId, target: e.target, lx: (dx * ca + dy * sa) / s, ly: (-dx * sa + dy * ca) / s, px: p.x, py: p.y, sx: p.x, sy: p.y, moved: false };
+    settle = false;
+    pp.setPointerCapture(e.pointerId);
+    pp.classList.add('grabbing');
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    kick();
+  });
+  pp.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = toTable(e);
+    drag.px = clamp(p.x, RIM, Tw - RIM);
+    drag.py = clamp(p.y, RIM, Th - RIM);
+    if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 6) drag.moved = true;
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const tap = !drag.moved && e.type === 'pointerup';
+    const target = drag.target;
+    drag = null;
+    pp.classList.remove('grabbing');
+    if (tap && target.closest) {
+      if (target.closest('#faceCover')) openBook();
+      else if (target.closest('#faceInside')) closeBook();
+    }
+    kick();
+  }
+  pp.addEventListener('pointerup', release);
+  pp.addEventListener('pointercancel', release);
+  pp.addEventListener('dragstart', (e) => e.preventDefault());
+
+  // при вводе текста книжка сама ложится ровно в центр
+  pp.addEventListener('focusin', () => { settle = true; kick(); });
+  pp.addEventListener('focusout', () => setTimeout(() => {
+    if (!pp.contains(document.activeElement)) settle = false;
+  }, 150));
+
+  // ——— действия ———
+  function openBook() {
+    if (Math.cos(P.f) < 0 || Math.abs(P.fw) > 0.5) return;   // лежит задней обложкой вверх
+    tt = Math.PI; P.thw += 5; kick();
+  }
+  function closeBook() { tt = 0; P.thw -= 5; kick(); }
+  function flip() {
+    if (Math.abs(P.fw) > 5 || pendingFlip) return;
+    if (tt > 0 || P.th > 0.05) {
+      closeBook();
+      pendingFlip = setTimeout(() => { pendingFlip = 0; P.fw += 17; kick(); }, 750);
+      return;
+    }
+    P.fw += 17; kick();
+  }
+  function align() {
+    settle = true; kick();
+    setTimeout(() => { if (!pp.contains(document.activeElement)) settle = false; }, 1500);
+  }
+  $('btnOpen').addEventListener('click', () => (tt ? closeBook() : openBook()));
+  $('btnFlip').addEventListener('click', flip);
+  $('btnAlign').addEventListener('click', align);
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input,select,textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f' || k === 'а') flip();
+    if (k === 'o' || k === 'щ') (tt ? closeBook() : openBook());
+  });
+
+  // ——— данные паспорта ———
+  const docDigits = String(Math.floor(1000000 + Math.random() * 8999999));
+  $('docNo').textContent = 'ЖР ' + docDigits;
+  const today = new Date(), until = new Date(today); until.setFullYear(today.getFullYear() + 10);
+  const fmt = (d) => d.toLocaleDateString('ru-RU');
+  $('issued').textContent = fmt(today); $('expires').textContent = fmt(until);
+
+  const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'ie',ы:'y',ь:'',э:'e',ю:'iu',я:'ia' };
+  const translit = (t) => t.toLowerCase().split('').map((c) => TR[c] ?? (/[a-z]/.test(c) ? c : ' ')).join('').toUpperCase().trim().split(/\s+/).filter(Boolean);
+  function chk(str) {
+    const w = [7, 3, 1]; let sum = 0;
+    for (let i = 0; i < str.length; i++) {
+      const c = str[i]; const v = c === '<' ? 0 : /\d/.test(c) ? +c : c.charCodeAt(0) - 55;
+      sum += v * w[i % 3];
+    }
+    return sum % 10;
+  }
+  const num3 = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi) ? String(Math.round(v)).padStart(3, '0') : '<<<';
+
+  function mrz() {
+    const [sur, ...giv] = translit($('name').value);
+    let l1 = 'P<ZHR' + (sur ? sur + '<<' + giv.join('<') : '');
+    l1 = l1.padEnd(44, '<').slice(0, 44);
+    const doc = 'ZH' + docDigits;
+    const d = $('dob').value;
+    const dob = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10) : null;
+    const sex = $('sex').value === 'М' ? 'M' : $('sex').value === 'Ж' ? 'F' : '<';
+    let l2 = doc + chk(doc) + 'ZHR' + (dob ?? '<<<<<<') + (dob ? chk(dob) : '<') + sex +
+      'W' + num3($('weight').valueAsNumber, 20, 500) + 'G' + num3($('girth').valueAsNumber, 30, 400);
+    l2 = l2.padEnd(44, '<').slice(0, 44);
+    const esc = (t) => t.replace(/</g, '&lt;');
+    $('mrz').innerHTML = esc(l1) + '<br>' + esc(l2);
+  }
+
+  // ——— проверка допуска ———
+  const gate = $('gate'), stamp = $('stamp');
+  let stampState = 'none', stampTimer = 0;
+
+  function verdict() {
+    const w = $('weight').valueAsNumber;
+    const name = $('name').value.trim();
+    if (!Number.isFinite(w)) return { st: 'wait', t: 'ОЖИДАНИЕ ДАННЫХ', m: 'Впишите вес в паспорт. На въезд нужно от 80 кг.' };
+    if (w < 20 || w > 500) return { st: 'wait', t: 'ПРОВЕРЬТЕ ВЕС', m: 'Допустимое значение в паспорте: от 20 до 500 кг.' };
+    const wt = (Math.round(w * 10) / 10).toString().replace('.', ',');
+    if (w < MIN_WEIGHT) return { st: 'no', t: 'ДОСТУП ЗАБЛОКИРОВАН', m: `Вес ${wt} кг. Для въезда нужно от ${MIN_WEIGHT} кг.`, wt };
+    if (!name) return { st: 'wait', t: 'НЕТ ИМЕНИ', m: `Вес ${wt} кг подходит. Впишите фамилию и имя.`, wt };
+    return { st: 'ok', t: 'ДОСТУП РАЗРЕШЁН', m: `Вес ${wt} кг. Добро пожаловать в Жирастию!`, wt };
+  }
+
+  function paintStamp(v) {
+    if (v.st === 'wait') { stamp.dataset.state = 'none'; stamp.innerHTML = ''; stampState = 'none'; return; }
+    const head = v.st === 'ok' ? 'ДОСТУП<br>РАЗРЕШЁН' : 'ДОСТУП<br>ЗАПРЕЩЁН';
+    const sub = v.st === 'ok' ? `вес ${v.wt} кг · допуск оформлен` : `вес ${v.wt} кг · нужно от ${MIN_WEIGHT} кг`;
+    stamp.innerHTML = head + '<small>' + sub + '</small>';
+    stamp.dataset.state = v.st;
+    if (stampState !== v.st) {
+      stamp.classList.remove('hit'); void stamp.offsetWidth; stamp.classList.add('hit');
+    }
+    stampState = v.st;
+  }
+
+  function update() {
+    mrz();
+    const v = verdict();
+    gate.dataset.state = v.st;
+    $('gateTitle').textContent = v.t;
+    $('gateMsg').textContent = v.m;
+    clearTimeout(stampTimer);
+    if (v.st === 'wait') paintStamp(v); else stampTimer = setTimeout(() => paintStamp(v), 380);
+  }
+  ['name', 'dob', 'sex', 'weight', 'girth'].forEach((id) => {
+    $(id).addEventListener('input', update);
+    $(id).addEventListener('change', update);
+  });
+
+  // ——— фото ———
+  function setPhoto(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 360 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      $('photoImg').src = c.toDataURL('image/jpeg', 0.86);
+      $('photoBox').classList.add('has');
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+  $('photo').addEventListener('change', (e) => setPhoto(e.target.files[0]));
+  const box = $('photoBox');
+  ['dragenter', 'dragover'].forEach((t) => box.addEventListener(t, (e) => { e.preventDefault(); box.classList.add('drop'); }));
+  ['dragleave', 'drop'].forEach((t) => box.addEventListener(t, (e) => { e.preventDefault(); box.classList.remove('drop'); }));
+  box.addEventListener('drop', (e) => setPhoto(e.dataTransfer.files[0]));
+
+  // ——— сброс ———
+  $('btnReset').addEventListener('click', () => {
+    ['name', 'dob', 'sex', 'weight', 'girth'].forEach((id) => { $(id).value = ''; });
+    $('photo').value = ''; $('photoImg').removeAttribute('src'); box.classList.remove('has');
+    clearTimeout(pendingFlip); pendingFlip = 0;
+    settle = false; tt = 0;
+    Object.assign(P, { a: -0.1, vx: 0, vy: 0, w: 0, f: 0, fw: 0, th: 0, thw: 0 });
+    geom();
+    const t = settleTarget(); P.x = t.x; P.y = t.y;
+    update(); render(); kick();
+  });
+
+  // старт: закрытый паспорт, через секунду обложка сама раскрывается
+  update();
+  layout();
+  if (!reduced) setTimeout(() => { if (P.th === 0 && P.f === 0 && !drag) openBook(); }, 900);
+})();
+</script>
+
+</body></html>
